@@ -1,37 +1,41 @@
-# Campus — Student Management
+# Student Management
 
-ASP.NET Core MVC sample on .NET 10 with EF Core and SQLite. Includes server-side student search, pagination (5 per page), student profiles and validated JPG/PNG photo uploads.
+ASP.NET Core MVC қосымшасы студенттер тізімін іздеуге, беттерге бөлуге, профиль көруге және JPG/PNG фотосурет жүктеуге арналған.
 
-## Run
+## Іске қосу
 
-Requirements: .NET 10 SDK.
+Қажет: .NET 10 SDK.
 
 ```sh
 dotnet restore
 dotnet run
 ```
 
-Open the local URL printed by `dotnet run`. On first launch the app creates `students.db` and inserts six demonstration students. The SQLite connection is configured in `appsettings.json`.
+Терминалда көрсетілген жергілікті мекенжайды браузерде ашыңыз. Алғашқы іске қосылғанда `students.db` дерекқоры жасалып, алты мысал студент қосылады. Дерекқор қосылымы `appsettings.json` файлында бапталған.
 
-Uploaded images are stored under `wwwroot/uploads` with generated GUID names. The application enforces a 2 MiB limit, extension, content type and JPEG/PNG file signature checks.
+## Мүмкіндіктер
 
-## Database
+- Аты, тегі және мамандығы бойынша іздеу. Іздеу кирилл әріптерінде де регистрді ескермейді.
+- Әр бетте бес студент; іздеу мәтіні келесі беттерге өткенде сақталады.
+- Студент профилінде жүктелген фотосуретті көрсету.
+- Фотосурет өлшемі 2 MiB-тан аспауы керек; `.jpg`, `.jpeg`, `.png` кеңейтімі, MIME түрі және файл сигнатурасы тексеріледі.
+- Файлдар `wwwroot/uploads` ішіне кездейсоқ GUID атауымен сақталады.
 
-The current empty-workspace setup uses `EnsureCreated()` at startup, so the database schema is created automatically and is not managed by EF migrations. To switch to migrations for future schema changes, install `dotnet-ef` and replace `EnsureCreated()` with `Migrate()` before creating the initial migration.
+Іздеу кезінде SQLite барлық студент жазбасын алып, регистрді ескермейтін тексеруді қолданба ішінде орындайды. Бұл шағын оқу деректер жиынына арналған; үлкен дерекқор үшін SQLite ICU немесе регистрді ескермейтін арнайы collation баптаған жөн.
 
-```sh
-dotnet tool install --global dotnet-ef --version 10.0.14
-dotnet ef migrations add InitialCreate
-dotnet ef database update
-```
+## Дерекқор
 
-## Assignment screenshot checklist
+Қосымша іске қосылғанда `EnsureCreated()` қолданып, кестелерді жасайды. Бұл оқу жобасында EF Core миграциялары қолданылмайды. Өндірістік қолданбада схема нұсқаларын миграциялармен басқарған жөн.
 
-1. Student search results for a name.
-2. Empty search result state.
-3. First page showing at most five students.
-4. Second page with the search parameter retained (if filtering results in multiple pages).
-5. Student profile after uploading a JPG or PNG.
-6. Validation message after attempting an oversized file or a forbidden format.
+## Скриншоттар мен көрсету
 
-No screenshots are included: capture them from the running app during the demonstration.
+Бұл репозиторийде іске қосылған қосымшадан түсірілген скриншоттар әзірге жоқ. Қорғауға арналған нақты скриншоттарды қосымшаны іске қосып, өзіңіз түсіріп, `docs/screenshots/` ішіне сақтаңыз:
+
+1. Аты бойынша іздеу нәтижесі.
+2. Нәтиже табылмаған бос күй.
+3. Бірінші бетте беске дейін студент көрсетілгені.
+4. Екінші бетке өткенде іздеу параметрі сақталғаны.
+5. JPG немесе PNG жүктегеннен кейінгі студент профилі.
+6. Өлшемі артық немесе рұқсат етілмеген файл кезіндегі тексеру қатесі.
+
+Қорғауда `Index` әдісінде сүзгілеу, санау және `OrderBy` → `Skip` → `Take` ретін; `ValidatePhoto` ішінде кеңейтім, MIME, өлшем және сигнатура тексерісін; `SavePhoto` ішінде GUID атауы, сақтау орны және енгізу/шығару қатесін өңдеуді түсіндіріңіз.

@@ -3,3 +3,14 @@ obj/
 .DS_Store
 .vs/
 .vscode/
+
+# macOS
+.DS_Store
+
+# .NET
+bin/
+obj/
+
+# SQLite temporary files
+*-shm
+*-wal

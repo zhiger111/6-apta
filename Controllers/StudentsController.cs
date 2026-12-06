@@ -15,12 +15,31 @@ public class StudentsController(SchoolContext context, IWebHostEnvironment envir
         page = Math.Max(1, page);
         searchString = searchString?.Trim() ?? "";
         var query = context.Students.AsNoTracking().AsQueryable();
-        if (!string.IsNullOrWhiteSpace(searchString))
-            query = query.Where(s => s.FirstName.Contains(searchString) || s.LastName.Contains(searchString) || s.Specialty.Contains(searchString));
-        var count = await query.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(count / (double)PageSize));
-        page = Math.Min(page, totalPages);
-        var students = await query.OrderBy(s => s.LastName).ThenBy(s => s.FirstName).Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+        int count;
+        List<Student> students;
+        if (string.IsNullOrWhiteSpace(searchString))
+        {
+            count = await query.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(count / (double)PageSize));
+            page = Math.Min(page, totalPages);
+            students = await query.OrderBy(s => s.LastName).ThenBy(s => s.FirstName)
+                .Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+        }
+        else
+        {
+            // SQLite's built-in case-insensitive matching handles ASCII only. Apply
+            // invariant case-insensitive matching in .NET so Cyrillic names work too.
+            var allStudents = await query.OrderBy(s => s.LastName).ThenBy(s => s.FirstName).ToListAsync();
+            students = allStudents.Where(s =>
+                    s.FirstName.Contains(searchString, StringComparison.OrdinalIgnoreCase) ||
+                    s.LastName.Contains(searchString, StringComparison.OrdinalIgnoreCase) ||
+                    s.Specialty.Contains(searchString, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            count = students.Count;
+            var totalPages = Math.Max(1, (int)Math.Ceiling(count / (double)PageSize));
+            page = Math.Min(page, totalPages);
+            students = students.Skip((page - 1) * PageSize).Take(PageSize).ToList();
+        }
         return View(new StudentListViewModel { Students = students, SearchString = searchString, Page = page, TotalCount = count });
     }
 
@@ -35,7 +54,16 @@ public class StudentsController(SchoolContext context, IWebHostEnvironment envir
         student.ProfileImagePath = await SavePhoto(model.Photo);
         if (!ModelState.IsValid) { DeletePhoto(student.ProfileImagePath); return View(model); }
         context.Add(student);
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            DeletePhoto(student.ProfileImagePath);
+            ModelState.AddModelError(string.Empty, "Студентті сақтау мүмкін болмады. Қайта көріңіз.");
+            return View(model);
+        }
         TempData["Success"] = "Студент добавлен.";
         return RedirectToAction(nameof(Index));
     }
@@ -62,14 +90,28 @@ public class StudentsController(SchoolContext context, IWebHostEnvironment envir
         if (!await ValidatePhoto(model.Photo)) return View(model);
         if (!ModelState.IsValid) return View(model);
         student.FirstName = model.FirstName.Trim(); student.LastName = model.LastName.Trim(); student.Specialty = model.Specialty.Trim(); student.Email = model.Email?.Trim();
+        string? oldPhoto = null;
+        string? newPhoto = null;
         if (model.Photo is not null)
         {
-            var old = student.ProfileImagePath;
-            student.ProfileImagePath = await SavePhoto(model.Photo);
-            if (!ModelState.IsValid) { student.ProfileImagePath = old; return View(model); }
-            DeletePhoto(old);
+            oldPhoto = student.ProfileImagePath;
+            newPhoto = await SavePhoto(model.Photo);
+            student.ProfileImagePath = newPhoto;
+            if (!ModelState.IsValid) { student.ProfileImagePath = oldPhoto; return View(model); }
+            model.ProfileImagePath = newPhoto;
         }
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            if (newPhoto is not null) student.ProfileImagePath = oldPhoto;
+            DeletePhoto(newPhoto);
+            ModelState.AddModelError(string.Empty, "Өзгерістерді сақтау мүмкін болмады. Қайта көріңіз.");
+            return View(model);
+        }
+        if (newPhoto is not null) DeletePhoto(oldPhoto);
         TempData["Success"] = "Изменения сохранены.";
         return RedirectToAction(nameof(Details), new { id });
     }
