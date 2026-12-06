@@ -1,0 +1,11 @@
+@model StudentListViewModel
+@{ ViewData["Title"] = "Студенты"; }
+<section class="hero"><div><div class="eyebrow">ВАШ УНИВЕРСИТЕТ · ОДНА ПАНЕЛЬ</div><h1>Студенты</h1><p>Управляйте профилями и находите нужных людей.</p></div><a class="btn btn-primary btn-add" asp-action="Create"><span>＋</span> Добавить студента</a></section>
+<section class="toolbar"><form method="get" asp-action="Index" class="search-form"><span class="search-icon">⌕</span><input name="searchString" value="@Model.SearchString" placeholder="Имя, фамилия или специальность" aria-label="Поиск студентов" /><button class="btn btn-search" type="submit">Найти</button></form><div class="count-label">@Model.TotalCount @(Model.TotalCount == 1 ? "студент" : "студентов")</div></section>
+@if (Model.Students.Count == 0) { <div class="empty-state"><div class="empty-icon">⌕</div><h2>Ничего не найдено</h2><p>Попробуйте изменить запрос или очистите поиск.</p><a asp-action="Index" class="btn btn-outline-primary">Сбросить поиск</a></div> }
+else {
+<section class="student-grid">
+@foreach (var s in Model.Students) { <article class="student-card"><div class="card-top"><img class="avatar" src="@(s.ProfileImagePath ?? "/images/default-avatar.svg")" alt="Фото @s.FirstName @s.LastName" /><span class="status-dot" title="Активен"></span></div><div class="student-info"><h2>@s.FirstName @s.LastName</h2><div class="specialty">@s.Specialty</div>@if (!string.IsNullOrWhiteSpace(s.Email)) { <a class="email" href="mailto:@s.Email">@s.Email</a> }</div><div class="card-actions"><a asp-action="Details" asp-route-id="@s.Id">Профиль <span>↗</span></a><a class="edit-link" asp-action="Edit" asp-route-id="@s.Id">Изменить</a></div></article> }
+</section>
+<nav class="pagination-wrap" aria-label="Страницы"><div class="page-hint">Страница <strong>@Model.Page</strong> из <strong>@Model.TotalPages</strong></div><div class="page-controls"><a class="page-btn @(Model.Page <= 1 ? "disabled" : "")" asp-action="Index" asp-route-searchString="@Model.SearchString" asp-route-page="@(Model.Page - 1)" aria-label="Предыдущая">←</a><span class="page-current">@Model.Page</span><a class="page-btn @(Model.Page >= Model.TotalPages ? "disabled" : "")" asp-action="Index" asp-route-searchString="@Model.SearchString" asp-route-page="@(Model.Page + 1)" aria-label="Следующая">→</a></div></nav>
+}

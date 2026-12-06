@@ -1,0 +1,5 @@
+@model StudentFormViewModel
+@{ ViewData["Title"] = "Новый студент"; }
+<a class="back-link" asp-action="Index">← Все студенты</a><section class="form-heading"><div class="eyebrow">НОВАЯ ЗАПИСЬ</div><h1>Добавить студента</h1><p>Заполните информацию для создания профиля.</p></section>
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="form-card"><partial name="_Form" model="Model" /></form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

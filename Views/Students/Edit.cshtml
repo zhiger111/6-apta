@@ -1,0 +1,5 @@
+@model StudentFormViewModel
+@{ ViewData["Title"] = "Редактирование профиля"; }
+<a class="back-link" asp-action="Details" asp-route-id="@Model.Id">← Назад к профилю</a><section class="form-heading"><div class="eyebrow">РЕДАКТИРОВАНИЕ</div><h1>Обновить профиль</h1><p>Измените нужные данные и сохраните.</p></section>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="form-card"><input type="hidden" asp-for="Id" /><input type="hidden" asp-for="ProfileImagePath" /><partial name="_Form" model="Model" /></form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
